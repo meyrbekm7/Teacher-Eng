@@ -183,13 +183,20 @@
       gap: 12px;
     }
 
-    .theme-toggle, .lang-select {
+    .theme-toggle, .lang-select, .admin-btn {
       padding: 8px 12px;
       border-radius: 8px;
       border: 1px solid var(--border-color);
       background: var(--card-bg);
       color: var(--text-color);
       cursor: pointer;
+    }
+
+    .admin-btn {
+      background: #8b5cf6;
+      color: white;
+      border: none;
+      font-weight: 600;
     }
 
     /* Grid & Cards */
@@ -456,6 +463,37 @@
       font-size: 14px;
     }
 
+    /* Admin Modal Table */
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+
+    .admin-table th, .admin-table td {
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .admin-table th {
+      background: var(--bg-color);
+    }
+
+    .admin-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--primary);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
     @media (max-width: 640px) {
       header {
         flex-direction: column;
@@ -502,6 +540,30 @@
     </div>
   </div>
 
+  <!-- Admin Modal -->
+  <div class="auth-overlay hidden" id="adminModal">
+    <div class="auth-card" style="max-width: 700px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2>Foydalanuvchilar Ro'yxati</h2>
+        <button class="btn btn-secondary" style="width: auto; padding: 6px 12px;" onclick="closeAdminModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p style="font-weight: bold; margin-bottom: 10px;">Jami kirganlar soni: <span id="totalUsersCount" style="color: var(--primary);">0</span> ta</p>
+      <div style="max-height: 400px; overflow-y: auto;">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Rasm</th>
+              <th>Ism va Familiya</th>
+              <th>Tug'ilgan sana</th>
+              <th>Daraja</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersList"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <div class="backdrop hidden" id="backdrop" onclick="closeActiveCard()"></div>
 
   <!-- Header -->
@@ -514,6 +576,7 @@
       </div>
     </div>
     <div class="controls">
+      <button class="admin-btn" onclick="openAdminModal()"><i class="fa-solid fa-user-gear"></i> Admin Panel</button>
       <select class="lang-select" id="langSelect">
         <option value="uz">O'zbekcha</option>
         <option value="ru">Русский</option>
@@ -827,7 +890,7 @@
       }
     };
 
-    // 200 CLEAN WORDS DATABASE (NO NUMBERS, NO SYMBOLS)
+    // 200 CLEAN WORDS DATABASE
     const rawVocabulary = [
       ["Apple","Olma","Яблоко"],["Book","Kitob","Книга"],["Water","Suv","Вода"],["House","Uy","Дом"],["Friend","Do'st","Друг"],
       ["Time","Vaqt","Время"],["City","Shahar","Город"],["Country","Mamlakat","Страна"],["Family","Oila","Семья"],["School","Maktab","Школа"],
@@ -863,7 +926,7 @@
 
     // CLEAN IRREGULAR VERBS
     const baseVerbsList = [
-      ["Goo","Went","Gone","Bormoq","Идти"], ["See","Saw","Seen","Ko'rmoq","Видеть"], 
+      ["Go","Went","Gone","Bormoq","Идти"], ["See","Saw","Seen","Ko'rmoq","Видеть"], 
       ["Take","Took","Taken","Olmoq","Брать"], ["Write","Wrote","Written","Yozmoq","Писать"], 
       ["Speak","Spoke","Spoken","Gapirmoq","Говорить"], ["Run","Ran","Run","Yugurmoq","Бежать"],
       ["Eat","Ate","Eaten","Yemoq","Есть"], ["Come","Came","Come","Kelmoq","Приходить"], 
@@ -911,117 +974,58 @@
       { parts: ["I usually", "coffee in the morning."], answer: "drink", options: ["drink", "drank", "drinking"] },
       { parts: ["She is", "a book right now."], answer: "reading", options: ["reads", "reading", "read"] },
       { parts: ["We", "to London last year."], answer: "went", options: ["go", "went", "gone"] },
-      { parts: ["He has already", "his homework."], answer: "done", options: ["do", "did", "done"] },
-      { parts: ["They will", "football tomorrow."], answer: "play", options: ["play", "played", "playing"] }
+      { parts: ["Look! The sun is", "up."], answer: "rising", options: ["rise", "rose", "rising"] },
+      { parts: ["He has already", "his homework."], answer: "finished", options: ["finish", "finished", "finishing"] }
     ];
 
-    const idioms = [
-      { title: "Break a leg", meaning: { uz: "Omad tilayman!", ru: "Удачи!", en: "Good luck!" }, ex: '"Break a leg at your interview today!"' },
-      { title: "Piece of cake", meaning: { uz: "Juda oson ish", ru: "Очень просто", en: "Very easy" }, ex: '"This English test is a piece of cake!"' },
-      { title: "Under the weather", meaning: { uz: "Betob / Maza yo'q", ru: "Плохо себя чувствовать", en: "Feeling sick" }, ex: '"I am feeling under the weather today."' },
-      { title: "Call it a day", meaning: { uz: "Ishni yakunlash", ru: "Закончить работу", en: "Finish work" }, ex: '"Let\'s call it a day, we are tired."' },
-      { title: "Once in a blue moon", meaning: { uz: "Juda kamdan-kam", ru: "Очень редко", en: "Very rarely" }, ex: '"I visit cinema once in a blue moon."' }
+    const idiomsList = [
+      { title: "Piece of cake", meaning: { uz: "Juda oson ish", ru: "Очень простое дело", en: "Very easy task" }, ex: "This test was a piece of cake!" },
+      { title: "Break a leg", meaning: { uz: "Omad tilash", ru: "Пожелание удачи", en: "Good luck" }, ex: "Break a leg at your interview!" },
+      { title: "Under the weather", meaning: { uz: "O'zini tobida his qilmaslik", ru: "Плохо себя чувствовать", en: "Feeling slightly sick" }, ex: "I'm feeling a bit under the weather." },
+      { title: "Once in a blue moon", meaning: { uz: "Juda kamdan-kam holatda", ru: "Очень редко", en: "Very rarely" }, ex: "I go to cinema once in a blue moon." },
+      { title: "Hit the books", meaning: { uz: "Qattiq dars qilishni boshlash", ru: "Усердно учиться", en: "To study hard" }, ex: "I have exams tomorrow, so I need to hit the books." }
+    ];
+
+    const listeningQuizzes = [
+      { audioText: "Cat", question: "Eshitgan so'zingizni tanlang:", options: ["Dog", "Cat", "Cow", "Bird"], answer: "Cat" },
+      { audioText: "Beautiful day", question: "Eshitgan iborangizni tanlang:", options: ["Rainy day", "Beautiful day", "Dark night", "Cold winter"], answer: "Beautiful day" },
+      { audioText: "Welcome home", question: "Eshitgan iborangizni tanlang:", options: ["Good morning", "Welcome home", "See you soon", "Happy birthday"], answer: "Welcome home" },
+      { audioText: "Computer science", question: "Eshitgan so'zingizni tanlang:", options: ["Computer science", "Data structure", "Web developer", "Mobile phone"], answer: "Computer science" }
     ];
 
     const speakingTopics = [
-      { uz: "Sevimli futbolchingiz haqida gapirib bering.", ru: "Расскажите о вашем любимом футболисте.", en: "Describe your favorite football player." },
-      { uz: "Ertalabki kun tartibingiz haqida so'zlang.", ru: "Расскажите о вашем утреннем распорядке.", en: "Talk about your daily morning routine." },
-      { uz: "Kelgusi 2 yildagi maqsadingiz nima?", ru: "Какова ваша цель на ближайшие 2 года?", en: "What is your main goal for the next 2 years?" },
-      { uz: "O'zingizga yoqqan eng yaxshi joy haqida gapiring.", ru: "Опишите лучшее место, которое вы посещали.", en: "Describe the best place you have visited." },
-      { uz: "Sevimli kitobingiz yoki filmingiz haqida so'zlang.", ru: "Расскажите о вашей любимой книге или фильме.", en: "Talk about your favorite book or movie." }
+      { uz: "O'z sevimli xobbingiz haqida gapirib bering.", ru: "Расскажите о своем любимом хобби.", en: "Describe your favorite hobby and why you like it." },
+      { uz: "Kelajakdagi orzuingiz va maqsadlaringiz.", ru: "Расскажите о ваших мечтах и целях.", en: "Talk about your future ambitions and life goals." },
+      { uz: "Oxirgi marta o'qigan kitobingiz yoki ko'rgan kinoyingiz.", ru: "Книга или фильм, который вы недавно посмотрели.", en: "Describe a book you read or a movie you watched recently." },
+      { uz: "O'z vaqtingizni qanday samarali tashkil qilasiz?", ru: "Как вы эффективно организуете свое время?", en: "How do you manage your daily routine effectively?" }
     ];
 
-    // EXPANDED LISTENING TESTS (NO LONGER ONLY 2)
-    const listeningTests = [
-      { 
-        phrase: "I have three books in my backpack.", 
-        question: { uz: "Sumkada nechta kitob bor?", ru: "Сколько книг в рюкзаке?", en: "How many books in the bag?" }, 
-        options: ["2", "3", "5"], 
-        correct: "3" 
-      },
-      { 
-        phrase: "She plays football every Sunday evening.", 
-        question: { uz: "U qachon futbol o'ynaydi?", ru: "Когда она играет в футбол?", en: "When does she play football?" }, 
-        options: ["Sunday", "Monday", "Friday"], 
-        correct: "Sunday" 
-      },
-      { 
-        phrase: "My brother bought a new black car yesterday.", 
-        question: { uz: "Aka uka qanday mashina sotib oldi?", ru: "Какую машину купил брат?", en: "What car did brother buy?" }, 
-        options: ["Black car", "Red car", "Blue car"], 
-        correct: "Black car" 
-      },
-      { 
-        phrase: "The train leaves the station at seven sharp.", 
-        question: { uz: "Poyezd soat nechada jo'naydi?", ru: "Во сколько уходит поезд?", en: "What time does the train leave?" }, 
-        options: ["6:00", "7:00", "8:00"], 
-        correct: "7:00" 
-      },
-      { 
-        phrase: "We need to buy some fresh apples and milk.", 
-        question: { uz: "Bizga nima sotib olish kerak?", ru: "Что нам нужно купить?", en: "What do we need to buy?" }, 
-        options: ["Apples and milk", "Bread and tea", "Juice and cake"], 
-        correct: "Apples and milk" 
-      },
-      { 
-        phrase: "It is going to rain this afternoon.", 
-        question: { uz: "Kunning ikkinchi yarmida nima yog'adi?", ru: "Что пойдет во второй половине дня?", en: "What will happen this afternoon?" }, 
-        options: ["Rain", "Snow", "Wind"], 
-        correct: "Rain" 
-      }
+    const miniQuizzes = [
+      { q: "What is the opposite of 'Hot'?", options: ["Warm", "Cold", "Dry", "Bright"], answer: "Cold" },
+      { q: "Which one is a fruit?", options: ["Carrot", "Apple", "Potato", "Onion"], answer: "Apple" },
+      { q: "Past form of 'Write' is:", options: ["Written", "Write", "Wrote", "Writing"], answer: "Wrote" },
+      { q: "Synonym for 'Happy':", options: ["Sad", "Joyful", "Angry", "Tired"], answer: "Joyful" }
     ];
 
-    const generalQuizzes = [
-      { 
-        question: { uz: "'Beautiful' so'zining sinonimi qaysi?", ru: "Синоним слова 'Beautiful'?", en: "Synonym of 'Beautiful'?" }, 
-        options: ["Pretty", "Ugly", "Fast"], 
-        correct: "Pretty" 
-      },
-      { 
-        question: { uz: "'Big' so'zining antonimi qaysi?", ru: "Антоним слова 'Big'?", en: "Antonym of 'Big'?" }, 
-        options: ["Small", "Huge", "Large"], 
-        correct: "Small" 
-      },
-      { 
-        question: { uz: "'To purchase' nimani anglatadi?", ru: "Что означает 'To purchase'?", en: "What does 'To purchase' mean?" }, 
-        options: ["Buy", "Sell", "Run"], 
-        correct: "Buy" 
-      }
-    ];
-
-    // RANDOM INDEX TRACKERS
+    // Card State Management
     let currentErrorIdx = 0;
     let currentFillIdx = 0;
     let currentIdiomIdx = 0;
-    let flashIndex = 0;
-    let listenIdx = 0;
-    let speakingIdx = 0;
-    let quizIdx = 0;
+    let currentFlashIdx = 0;
+    let currentListenIdx = 0;
+    let currentSpeakingIdx = 0;
+    let currentQuizIdx = 0;
 
-    function getRandomIndex(max, current) {
-      if (max <= 1) return 0;
-      let next;
-      do {
-        next = Math.floor(Math.random() * max);
-      } while (next === current);
-      return next;
-    }
-
-    // Card Actions
+    // Open & Close Cards
     function openCard(id) {
       const card = document.getElementById(id);
       if (card.classList.contains('active')) return;
-      closeActiveCard();
       card.classList.add('active');
       document.getElementById('backdrop').classList.remove('hidden');
     }
 
     function closeCard(event) {
-      event.stopPropagation();
-      closeActiveCard();
-    }
-
-    function closeActiveCard() {
+      if (event) event.stopPropagation();
       const activeCard = document.querySelector('.card.active');
       if (activeCard) {
         activeCard.classList.remove('active');
@@ -1029,345 +1033,396 @@
       document.getElementById('backdrop').classList.add('hidden');
     }
 
-    // Auth Form
-    document.getElementById('authForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      initAudioContext();
-      currentUser.name = document.getElementById('inputFullname').value;
-      currentUser.dob = document.getElementById('inputDob').value;
-      currentUser.level = document.getElementById('inputLevel').value;
-
-      document.getElementById('userName').innerText = currentUser.name;
-      document.getElementById('userLevelBadge').innerText = `${i18n[currentLang].levelBadge}: ${currentUser.level}`;
-
-      const avatarBox = document.getElementById('avatar');
-      if (uploadedAvatarUrl) {
-        avatarBox.innerHTML = `<img src="${uploadedAvatarUrl}" alt="Profile">`;
-      } else {
-        avatarBox.innerText = currentUser.name.charAt(0).toUpperCase();
-      }
-
-      document.getElementById('authModal').classList.add('hidden');
-      renderAllCards();
-    });
-
-    // Theme Toggle
-    const themeToggle = document.getElementById('themeToggle');
-    themeToggle.addEventListener('click', () => {
-      const isDark = document.body.getAttribute('data-theme') === 'dark';
-      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
-      themeToggle.innerHTML = isDark ? '<i class="fa-solid fa-moon"></i>' : '<i class="fa-solid fa-sun"></i>';
-    });
-
-    // Language Change
-    document.getElementById('langSelect').addEventListener('change', (e) => {
-      currentLang = e.target.value;
-      updateLanguageUI();
-    });
-
-    function updateLanguageUI() {
-      const lang = i18n[currentLang];
-      document.getElementById('txt-welcome').innerText = lang.welcome;
-      document.getElementById('lbl-fullname').innerText = lang.fullname;
-      document.getElementById('lbl-dob').innerText = lang.dob;
-      document.getElementById('lbl-level').innerText = lang.level;
-      document.getElementById('btn-enter').innerText = lang.enter;
-
-      document.getElementById('userLevelBadge').innerText = `${lang.levelBadge}: ${currentUser.level}`;
-
-      for (let i = 1; i <= 10; i++) {
-        const titleEl = document.getElementById(`title-card${i}`);
-        const subEl = document.getElementById(`sub-card${i}`);
-        if (titleEl) titleEl.innerText = lang[`card${i}`];
-        if (subEl) subEl.innerText = lang[`sub${i}`];
-      }
-
-      document.getElementById('note-card2').innerText = lang.note2;
-      document.getElementById('btn-listen-play').innerHTML = `<i class="fa-solid fa-play"></i> ${lang.listenPlay}`;
-      document.getElementById('lbl-speaking').innerText = lang.lblSpeaking;
-
-      ['btn-next1', 'btn-next2', 'btn-next3', 'btn-next4', 'btn-next5', 'btn-next6', 'btn-next7'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) btn.innerText = lang.next;
-      });
-
-      renderAllCards();
+    function closeActiveCard() {
+      closeCard(null);
     }
 
-    function renderAllCards() {
-      renderDictCard();
-      renderErrorQuiz();
-      renderAudioCard();
-      renderFillQuiz();
-      renderIdiomCard();
-      renderVerbs();
-      renderFlashcard();
-      renderListening();
-      renderSpeakingTopic();
-      renderQuiz();
-    }
-
-    // 1. Vocabulary
-    function renderDictCard() {
-      const list = document.getElementById('dictList');
-      list.innerHTML = '';
-      const data = vocabularyBase[currentUser.level];
-      data.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'dict-item';
-        const translation = item[currentLang] || item.uz;
-        div.innerHTML = `<strong>${item.en}</strong> <span>${translation}</span>`;
-        list.appendChild(div);
-      });
-    }
-
-    // 2. Error Quiz
-    function renderErrorQuiz() {
-      const container = document.getElementById('errorWordsFlex');
-      const expBox = document.getElementById('errorExplanation');
-      container.innerHTML = '';
-      expBox.innerHTML = '';
-
-      const quiz = errorQuizzes[currentErrorIdx];
-      quiz.words.forEach(item => {
-        const span = document.createElement('span');
-        span.className = 'word-chip';
-        span.innerText = item.text;
-        
-        span.onclick = (e) => {
-          e.stopPropagation();
-          if (item.isError) {
-            span.classList.add('correct');
-            playSound('correct');
-            const noteText = quiz.note[currentLang] || quiz.note.uz;
-            expBox.innerHTML = `<span style="color:var(--success)">${i18n[currentLang].correct}</span> ${noteText}`;
-          } else {
-            span.classList.add('wrong');
-            playSound('wrong');
-            expBox.innerHTML = `<span style="color:var(--danger)">${i18n[currentLang].wrong}</span>`;
-          }
-        };
-        container.appendChild(span);
-      });
-    }
-
-    function nextErrorQuiz(e) {
-      if(e) e.stopPropagation();
-      currentErrorIdx = getRandomIndex(errorQuizzes.length, currentErrorIdx);
-      renderErrorQuiz();
-    }
-
-    // 3. Pronunciation
-    function renderAudioCard() {
-      const list = document.getElementById('audioList');
-      list.innerHTML = '';
-      const data = vocabularyBase[currentUser.level];
-      data.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'audio-item';
-        div.innerHTML = `
-          <span>${item.en}</span>
-          <button class="speak-btn" onclick="speakWord(event, '${item.en}')"><i class="fa-solid fa-volume-high"></i></button>
-        `;
-        list.appendChild(div);
-      });
-    }
-
-    function speakWord(e, word) {
-      if(e) e.stopPropagation();
+    // Speech Synthesis Helper
+    function speakText(text) {
       if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(word);
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'en-US';
+        utterance.rate = 0.9;
         window.speechSynthesis.speak(utterance);
       }
     }
 
-    // 4. Fill Quiz
+    // Render Lists
+    function renderVocabulary() {
+      const container = document.getElementById('dictList');
+      const list = vocabularyBase[currentUser.level] || vocabularyBase.Beginner;
+      container.innerHTML = list.map(item => `
+        <div class="dict-item">
+          <div>
+            <strong>${item.en}</strong>
+            <div style="font-size:12px; color:var(--text-muted);">${currentLang === 'ru' ? item.ru : item.uz}</div>
+          </div>
+          <button class="speak-btn" onclick="event.stopPropagation(); speakText('${item.en}')">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderAudioList() {
+      const container = document.getElementById('audioList');
+      const list = vocabularyBase[currentUser.level] || vocabularyBase.Beginner;
+      container.innerHTML = list.map(item => `
+        <div class="audio-item">
+          <span><strong>${item.en}</strong></span>
+          <button class="btn btn-secondary" style="width:auto; padding:6px 12px; font-size:12px;" onclick="event.stopPropagation(); speakText('${item.en}')">
+            <i class="fa-solid fa-play"></i> Eshitish
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderVerbs() {
+      const container = document.getElementById('verbList');
+      container.innerHTML = irregularVerbs.map(v => `
+        <div class="verb-item">
+          <div>
+            <strong>${v.v1} - ${v.v2} - ${v.v3}</strong>
+            <div style="font-size:12px; color:var(--text-muted);">${currentLang === 'ru' ? v.ru : v.uz}</div>
+          </div>
+          <button class="speak-btn" onclick="event.stopPropagation(); speakText('${v.v1}, ${v.v2}, ${v.v3}')">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // Interactive Card Features
+    function renderErrorQuiz() {
+      const q = errorQuizzes[currentErrorIdx];
+      const container = document.getElementById('errorWordsFlex');
+      const exp = document.getElementById('errorExplanation');
+      exp.innerText = '';
+      container.innerHTML = q.words.map((w, idx) => `
+        <span class="word-chip" onclick="checkErrorWord(event, ${idx})">${w.text}</span>
+      `).join('');
+    }
+
+    function checkErrorWord(e, idx) {
+      e.stopPropagation();
+      const q = errorQuizzes[currentErrorIdx];
+      const chips = document.querySelectorAll('#errorWordsFlex .word-chip');
+      const exp = document.getElementById('errorExplanation');
+
+      chips.forEach(c => c.className = 'word-chip');
+      if (q.words[idx].isError) {
+        chips[idx].classList.add('correct');
+        exp.innerText = q.note[currentLang] || q.note.uz;
+        exp.style.color = 'var(--success)';
+        playSound('correct');
+      } else {
+        chips[idx].classList.add('wrong');
+        exp.innerText = i18n[currentLang].wrong;
+        exp.style.color = 'var(--danger)';
+        playSound('wrong');
+      }
+    }
+
+    function nextErrorQuiz(e) {
+      if (e) e.stopPropagation();
+      currentErrorIdx = (currentErrorIdx + 1) % errorQuizzes.length;
+      renderErrorQuiz();
+    }
+
     function renderFillQuiz() {
+      const q = fillQuizzes[currentFillIdx];
       const sentenceBox = document.getElementById('fillSentence');
       const optionsBox = document.getElementById('fillOptions');
       const feedback = document.getElementById('fillFeedback');
-      
-      sentenceBox.innerHTML = '';
-      optionsBox.innerHTML = '';
       feedback.innerText = '';
 
-      const quiz = fillQuizzes[currentFillIdx];
-      sentenceBox.innerHTML = `${quiz.parts[0]} <span class="blank-target" id="blankTarget">...</span> ${quiz.parts[1]}`;
+      sentenceBox.innerHTML = `${q.parts[0]} <span class="blank-target" id="blankTarget">...</span> ${q.parts[1]}`;
+      optionsBox.innerHTML = q.options.map(opt => `
+        <button class="btn btn-secondary" style="width:auto; padding:8px 16px;" onclick="checkFillOption(event, '${opt}')">${opt}</button>
+      `).join('');
+    }
 
-      quiz.options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.className = 'btn btn-secondary';
-        btn.style.width = 'auto';
-        btn.innerText = opt;
-        
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const target = document.getElementById('blankTarget');
-          target.innerText = opt;
-          if (opt === quiz.answer) {
-            target.className = 'blank-target status-correct';
-            feedback.style.color = 'var(--success)';
-            feedback.innerText = i18n[currentLang].correct;
-            playSound('correct');
-          } else {
-            target.className = 'blank-target status-wrong';
-            feedback.style.color = 'var(--danger)';
-            feedback.innerText = i18n[currentLang].wrong;
-            playSound('wrong');
-          }
-        };
-        optionsBox.appendChild(btn);
-      });
+    function checkFillOption(e, selected) {
+      if (e) e.stopPropagation();
+      const q = fillQuizzes[currentFillIdx];
+      const target = document.getElementById('blankTarget');
+      const feedback = document.getElementById('fillFeedback');
+
+      target.innerText = selected;
+      if (selected === q.answer) {
+        target.className = 'blank-target status-correct';
+        feedback.innerText = i18n[currentLang].correct;
+        feedback.style.color = 'var(--success)';
+        playSound('correct');
+      } else {
+        target.className = 'blank-target status-wrong';
+        feedback.innerText = i18n[currentLang].wrong;
+        feedback.style.color = 'var(--danger)';
+        playSound('wrong');
+      }
     }
 
     function nextFillQuiz(e) {
-      if(e) e.stopPropagation();
-      currentFillIdx = getRandomIndex(fillQuizzes.length, currentFillIdx);
+      if (e) e.stopPropagation();
+      currentFillIdx = (currentFillIdx + 1) % fillQuizzes.length;
       renderFillQuiz();
     }
 
-    // 5. Idioms
-    function renderIdiomCard() {
-      const item = idioms[currentIdiomIdx];
+    function renderIdiom() {
+      const item = idiomsList[currentIdiomIdx];
       document.getElementById('idiomTitle').innerText = item.title;
       document.getElementById('idiomMeaning').innerText = item.meaning[currentLang] || item.meaning.uz;
       document.getElementById('idiomEx').innerText = item.ex;
     }
 
     function nextIdiom(e) {
-      if(e) e.stopPropagation();
-      currentIdiomIdx = getRandomIndex(idioms.length, currentIdiomIdx);
-      renderIdiomCard();
+      if (e) e.stopPropagation();
+      currentIdiomIdx = (currentIdiomIdx + 1) % idiomsList.length;
+      renderIdiom();
     }
 
-    // 6. Irregular Verbs
-    function renderVerbs() {
-      const list = document.getElementById('verbList');
-      list.innerHTML = '';
-      irregularVerbs.forEach(v => {
-        const div = document.createElement('div');
-        div.className = 'verb-item';
-        const trans = currentLang === 'ru' ? v.ru : v.uz;
-        div.innerHTML = `<strong>${v.v1} - ${v.v2} - ${v.v3}</strong> <span>${trans}</span>`;
-        list.appendChild(div);
-      });
-    }
-
-    // 7. Flashcards
     function renderFlashcard() {
-      const data = vocabularyBase[currentUser.level];
-      const item = data[flashIndex];
+      const list = vocabularyBase[currentUser.level] || vocabularyBase.Beginner;
+      const item = list[currentFlashIdx % list.length];
       document.getElementById('flashFront').innerText = item.en;
-      document.getElementById('flashBack').innerText = item[currentLang] || item.uz;
+      document.getElementById('flashBack').innerText = currentLang === 'ru' ? item.ru : item.uz;
       document.getElementById('flashcardInner').classList.remove('flipped');
     }
 
     function flipFlashcard(e) {
-      e.stopPropagation();
+      if (e) e.stopPropagation();
       document.getElementById('flashcardInner').classList.toggle('flipped');
     }
 
     function nextFlashcard(e) {
-      if(e) e.stopPropagation();
-      const data = vocabularyBase[currentUser.level];
-      flashIndex = getRandomIndex(data.length, flashIndex);
+      if (e) e.stopPropagation();
+      currentFlashIdx = Math.floor(Math.random() * 200);
       renderFlashcard();
     }
 
-    // 8. Listening Test (Random dynamic generation)
-    function renderListening() {
-      const box = document.getElementById('listenOptions');
-      const feedback = document.getElementById('listenFeedback');
-      const questionEl = document.getElementById('listenQuestion');
-      
-      box.innerHTML = '';
-      feedback.innerText = '';
-      
-      const item = listeningTests[listenIdx];
-      questionEl.innerText = item.question[currentLang] || item.question.uz;
-
-      item.options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.className = 'btn btn-secondary';
-        btn.style.width = 'auto';
-        btn.innerText = opt;
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          if (opt === item.correct) {
-            feedback.style.color = 'var(--success)';
-            feedback.innerText = i18n[currentLang].correct;
-            playSound('correct');
-          } else {
-            feedback.style.color = 'var(--danger)';
-            feedback.innerText = i18n[currentLang].wrong;
-            playSound('wrong');
-          }
-        };
-        box.appendChild(btn);
-      });
+    function renderListeningTest() {
+      const item = listeningQuizzes[currentListenIdx];
+      document.getElementById('listenQuestion').innerText = item.question;
+      document.getElementById('listenFeedback').innerText = '';
+      const container = document.getElementById('listenOptions');
+      container.innerHTML = item.options.map(opt => `
+        <button class="btn btn-secondary" style="width:auto; padding:8px 16px;" onclick="checkListenOption(event, '${opt}')">${opt}</button>
+      `).join('');
     }
 
     function playListeningAudio(e) {
-      if(e) e.stopPropagation();
-      speakWord(null, listeningTests[listenIdx].phrase);
+      if (e) e.stopPropagation();
+      const item = listeningQuizzes[currentListenIdx];
+      speakText(item.audioText);
+    }
+
+    function checkListenOption(e, selected) {
+      if (e) e.stopPropagation();
+      const item = listeningQuizzes[currentListenIdx];
+      const feedback = document.getElementById('listenFeedback');
+      if (selected === item.answer) {
+        feedback.innerText = i18n[currentLang].correct;
+        feedback.style.color = 'var(--success)';
+        playSound('correct');
+      } else {
+        feedback.innerText = i18n[currentLang].wrong;
+        feedback.style.color = 'var(--danger)';
+        playSound('wrong');
+      }
     }
 
     function nextListeningTest(e) {
-      if(e) e.stopPropagation();
-      listenIdx = getRandomIndex(listeningTests.length, listenIdx);
-      renderListening();
+      if (e) e.stopPropagation();
+      currentListenIdx = (currentListenIdx + 1) % listeningQuizzes.length;
+      renderListeningTest();
     }
 
-    // 9. Speaking Topics
     function renderSpeakingTopic() {
-      const item = speakingTopics[speakingIdx];
+      const item = speakingTopics[currentSpeakingIdx];
       document.getElementById('speakingTopic').innerText = item[currentLang] || item.uz;
     }
 
     function nextSpeakingTopic(e) {
-      if(e) e.stopPropagation();
-      speakingIdx = getRandomIndex(speakingTopics.length, speakingIdx);
+      if (e) e.stopPropagation();
+      currentSpeakingIdx = (currentSpeakingIdx + 1) % speakingTopics.length;
       renderSpeakingTopic();
     }
 
-    // 10. Mini Quiz
-    function renderQuiz() {
-      const box = document.getElementById('quizOptions');
+    function renderMiniQuiz() {
+      const item = miniQuizzes[currentQuizIdx];
+      document.getElementById('quizQuestion').innerText = item.q;
+      document.getElementById('quizFeedback').innerText = '';
+      const container = document.getElementById('quizOptions');
+      container.innerHTML = item.options.map(opt => `
+        <button class="btn btn-secondary" style="width:auto; padding:8px 16px;" onclick="checkMiniQuizOption(event, '${opt}')">${opt}</button>
+      `).join('');
+    }
+
+    function checkMiniQuizOption(e, selected) {
+      if (e) e.stopPropagation();
+      const item = miniQuizzes[currentQuizIdx];
       const feedback = document.getElementById('quizFeedback');
-      const questionEl = document.getElementById('quizQuestion');
-      
-      box.innerHTML = '';
-      feedback.innerText = '';
-
-      const q = generalQuizzes[quizIdx];
-      questionEl.innerText = q.question[currentLang] || q.question.uz;
-
-      q.options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.className = 'btn btn-secondary';
-        btn.style.width = 'auto';
-        btn.innerText = opt;
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          if (opt === q.correct) {
-            feedback.style.color = 'var(--success)';
-            feedback.innerText = i18n[currentLang].correct;
-            playSound('correct');
-          } else {
-            feedback.style.color = 'var(--danger)';
-            feedback.innerText = i18n[currentLang].wrong;
-            playSound('wrong');
-          }
-        };
-        box.appendChild(btn);
-      });
+      if (selected === item.answer) {
+        feedback.innerText = i18n[currentLang].correct;
+        feedback.style.color = 'var(--success)';
+        playSound('correct');
+      } else {
+        feedback.innerText = i18n[currentLang].wrong;
+        feedback.style.color = 'var(--danger)';
+        playSound('wrong');
+      }
     }
 
     function nextQuizQuestion(e) {
-      if(e) e.stopPropagation();
-      quizIdx = getRandomIndex(generalQuizzes.length, quizIdx);
-      renderQuiz();
+      if (e) e.stopPropagation();
+      currentQuizIdx = (currentQuizIdx + 1) % miniQuizzes.length;
+      renderMiniQuiz();
+    }
+
+    // Onboarding Form Submit
+    document.getElementById('authForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      currentUser.name = document.getElementById('inputFullname').value;
+      currentUser.dob = document.getElementById('inputDob').value;
+      currentUser.level = document.getElementById('inputLevel').value;
+      currentUser.avatar = uploadedAvatarUrl;
+
+      // LocalStorage - foydalanuvchilar ro'yxatiga saqlash
+      saveUserToDatabase(currentUser);
+
+      document.getElementById('authModal').classList.add('hidden');
+      document.getElementById('userName').innerText = currentUser.name;
+      document.getElementById('userLevelBadge').innerText = `${i18n[currentLang].levelBadge}: ${currentUser.level}`;
+
+      const avatarElem = document.getElementById('avatar');
+      if (uploadedAvatarUrl) {
+        avatarElem.innerHTML = `<img src="${uploadedAvatarUrl}" alt="Avatar">`;
+      } else {
+        avatarElem.innerText = currentUser.name.charAt(0).toUpperCase();
+      }
+
+      refreshAllData();
+    });
+
+    // Foydalanuvchini bazaga qo'shish
+    function saveUserToDatabase(user) {
+      let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+      
+      // Ismi bilan tekshiramiz, agar bo'lsa yangilaymiz
+      const existingIdx = users.findIndex(u => u.name.toLowerCase() === user.name.toLowerCase());
+      if (existingIdx !== -1) {
+        users[existingIdx] = user;
+      } else {
+        users.push(user);
+      }
+
+      localStorage.setItem('registeredUsers', JSON.stringify(users));
+    }
+
+    // Admin Panel Funksiyalari
+    function openAdminModal() {
+      const users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+      document.getElementById('totalUsersCount').innerText = users.length;
+
+      const tbody = document.getElementById('adminUsersList');
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Hali hech kim ro\'yxatdan o\'tmadi</td></tr>';
+      } else {
+        tbody.innerHTML = users.map(u => `
+          <tr>
+            <td>
+              ${u.avatar ? `<img src="${u.avatar}" class="admin-avatar">` : `<div class="admin-avatar">${u.name.charAt(0).toUpperCase()}</div>`}
+            </td>
+            <td><strong>${u.name}</strong></td>
+            <td>${u.dob}</td>
+            <td><span style="padding: 4px 8px; background: var(--border-color); border-radius: 4px; font-size:12px;">${u.level}</span></td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('adminModal').classList.remove('hidden');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('adminModal').classList.add('hidden');
+    }
+
+    // Theme Toggle
+    document.getElementById('themeToggle').addEventListener('click', function() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', newTheme);
+      this.innerHTML = newTheme === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+    });
+
+    // Translation Updater
+    document.getElementById('langSelect').addEventListener('change', function(e) {
+      currentLang = e.target.value;
+      updateLanguageUI();
+    });
+
+    function updateLanguageUI() {
+      const dict = i18n[currentLang];
+      document.getElementById('txt-welcome').innerText = dict.welcome;
+      document.getElementById('lbl-fullname').innerText = dict.fullname;
+      document.getElementById('lbl-dob').innerText = dict.dob;
+      document.getElementById('lbl-level').innerText = dict.level;
+      document.getElementById('btn-enter').innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> ${dict.enter}`;
+      document.getElementById('userLevelBadge').innerText = `${dict.levelBadge}: ${currentUser.level}`;
+
+      document.getElementById('title-card1').innerText = dict.card1;
+      document.getElementById('sub-card1').innerText = dict.sub1;
+
+      document.getElementById('title-card2').innerText = dict.card2;
+      document.getElementById('sub-card2').innerText = dict.sub2;
+      document.getElementById('note-card2').innerText = dict.note2;
+
+      document.getElementById('title-card3').innerText = dict.card3;
+      document.getElementById('sub-card3').innerText = dict.sub3;
+
+      document.getElementById('title-card4').innerText = dict.card4;
+      document.getElementById('sub-card4').innerText = dict.sub4;
+
+      document.getElementById('title-card5').innerText = dict.card5;
+      document.getElementById('sub-card5').innerText = dict.sub5;
+
+      document.getElementById('title-card6').innerText = dict.card6;
+      document.getElementById('sub-card6').innerText = dict.sub6;
+
+      document.getElementById('title-card7').innerText = dict.card7;
+      document.getElementById('sub-card7').innerText = dict.sub7;
+
+      document.getElementById('title-card8').innerText = dict.card8;
+      document.getElementById('sub-card8').innerText = dict.sub8;
+
+      document.getElementById('title-card9').innerText = dict.card9;
+      document.getElementById('sub-card9').innerText = dict.sub9;
+
+      document.getElementById('title-card10').innerText = dict.card10;
+      document.getElementById('sub-card10').innerText = dict.sub10;
+
+      document.getElementById('btn-next1').innerText = dict.next;
+      document.getElementById('btn-next2').innerText = dict.next;
+      document.getElementById('btn-next3').innerText = dict.next;
+      document.getElementById('btn-next4').innerText = dict.next;
+      document.getElementById('btn-listen-play').innerHTML = `<i class="fa-solid fa-play"></i> ${dict.listenPlay}`;
+      document.getElementById('lbl-speaking').innerText = dict.lblSpeaking;
+
+      refreshAllData();
+    }
+
+    function refreshAllData() {
+      renderVocabulary();
+      renderErrorQuiz();
+      renderAudioList();
+      renderFillQuiz();
+      renderIdiom();
+      renderVerbs();
+      renderFlashcard();
+      renderListeningTest();
+      renderSpeakingTopic();
+      renderMiniQuiz();
     }
   </script>
 </body>
