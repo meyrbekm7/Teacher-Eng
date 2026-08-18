@@ -183,7 +183,7 @@
       gap: 12px;
     }
 
-    .theme-toggle, .lang-select, .admin-btn {
+    .theme-toggle, .lang-select, .admin-btn, .logout-btn {
       padding: 8px 12px;
       border-radius: 8px;
       border: 1px solid var(--border-color);
@@ -197,6 +197,12 @@
       color: white;
       border: none;
       font-weight: 600;
+    }
+
+    .logout-btn {
+      background: var(--danger);
+      color: white;
+      border: none;
     }
 
     /* Grid & Cards */
@@ -510,7 +516,7 @@
 <body>
 
   <!-- Onboarding Modal -->
-  <div class="auth-overlay" id="authModal">
+  <div class="auth-overlay hidden" id="authModal">
     <div class="auth-card">
       <h2 id="txt-welcome">Xush kelibsiz!</h2>
       <form id="authForm">
@@ -583,6 +589,7 @@
         <option value="en">English</option>
       </select>
       <button class="theme-toggle" id="themeToggle"><i class="fa-solid fa-moon"></i></button>
+      <button class="logout-btn" onclick="clearActiveUser()" title="Chiqish va yangidan ro'yxatdan o'tish"><i class="fa-solid fa-right-from-bracket"></i></button>
     </div>
   </header>
 
@@ -769,7 +776,33 @@
       }
     }
 
-    // Avatar Upload
+    // SAHIFA YUKLANGANDA TEKSHIRISH (AUTO-LOGIN)
+    document.addEventListener('DOMContentLoaded', function() {
+      const activeUser = localStorage.getItem('activeUser');
+      if (activeUser) {
+        currentUser = JSON.parse(activeUser);
+        applyUserData(currentUser);
+        document.getElementById('authModal').classList.add('hidden');
+      } else {
+        document.getElementById('authModal').classList.remove('hidden');
+      }
+      refreshAllData();
+    });
+
+    // Foydalanuvchi ma'lumotlarini UI ga ulash
+    function applyUserData(user) {
+      document.getElementById('userName').innerText = user.name;
+      document.getElementById('userLevelBadge').innerText = `${i18n[currentLang].levelBadge}: ${user.level}`;
+
+      const avatarElem = document.getElementById('avatar');
+      if (user.avatar) {
+        avatarElem.innerHTML = `<img src="${user.avatar}" alt="Avatar">`;
+      } else {
+        avatarElem.innerText = user.name.charAt(0).toUpperCase();
+      }
+    }
+
+    // Avatar Yuklash
     document.getElementById('avatarInput').addEventListener('change', function(e) {
       const file = e.target.files[0];
       if (file) {
@@ -1007,7 +1040,6 @@
       { q: "Synonym for 'Happy':", options: ["Sad", "Joyful", "Angry", "Tired"], answer: "Joyful" }
     ];
 
-    // Card State Management
     let currentErrorIdx = 0;
     let currentFillIdx = 0;
     let currentIdiomIdx = 0;
@@ -1016,7 +1048,6 @@
     let currentSpeakingIdx = 0;
     let currentQuizIdx = 0;
 
-    // Open & Close Cards
     function openCard(id) {
       const card = document.getElementById(id);
       if (card.classList.contains('active')) return;
@@ -1037,7 +1068,6 @@
       closeCard(null);
     }
 
-    // Speech Synthesis Helper
     function speakText(text) {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -1048,7 +1078,6 @@
       }
     }
 
-    // Render Lists
     function renderVocabulary() {
       const container = document.getElementById('dictList');
       const list = vocabularyBase[currentUser.level] || vocabularyBase.Beginner;
@@ -1093,7 +1122,6 @@
       `).join('');
     }
 
-    // Interactive Card Features
     function renderErrorQuiz() {
       const q = errorQuizzes[currentErrorIdx];
       const container = document.getElementById('errorWordsFlex');
@@ -1280,7 +1308,7 @@
       renderMiniQuiz();
     }
 
-    // Onboarding Form Submit
+    // FORM YUBORILGANDA SAQLASH
     document.getElementById('authForm').addEventListener('submit', function(e) {
       e.preventDefault();
       currentUser.name = document.getElementById('inputFullname').value;
@@ -1288,39 +1316,38 @@
       currentUser.level = document.getElementById('inputLevel').value;
       currentUser.avatar = uploadedAvatarUrl;
 
-      // LocalStorage - foydalanuvchilar ro'yxatiga saqlash
+      // 1. Umumiy foydalanuvchilar ro'yxatiga qo'shish (Admin panel uchun)
       saveUserToDatabase(currentUser);
 
+      // 2. Hozirgi kirgan foydalanuvchini xotiraga saqlash (Qayta kirmasligi uchun)
+      localStorage.setItem('activeUser', JSON.stringify(currentUser));
+
       document.getElementById('authModal').classList.add('hidden');
-      document.getElementById('userName').innerText = currentUser.name;
-      document.getElementById('userLevelBadge').innerText = `${i18n[currentLang].levelBadge}: ${currentUser.level}`;
-
-      const avatarElem = document.getElementById('avatar');
-      if (uploadedAvatarUrl) {
-        avatarElem.innerHTML = `<img src="${uploadedAvatarUrl}" alt="Avatar">`;
-      } else {
-        avatarElem.innerText = currentUser.name.charAt(0).toUpperCase();
-      }
-
+      applyUserData(currentUser);
       refreshAllData();
     });
 
-    // Foydalanuvchini bazaga qo'shish
+    // Bazaga foydalanuvchi yozish
     function saveUserToDatabase(user) {
       let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
-      
-      // Ismi bilan tekshiramiz, agar bo'lsa yangilaymiz
       const existingIdx = users.findIndex(u => u.name.toLowerCase() === user.name.toLowerCase());
       if (existingIdx !== -1) {
         users[existingIdx] = user;
       } else {
         users.push(user);
       }
-
       localStorage.setItem('registeredUsers', JSON.stringify(users));
     }
 
-    // Admin Panel Funksiyalari
+    // Profilni tozalash va ro'yxatdan qayta o'tish (Logout)
+    function clearActiveUser() {
+      if (confirm("Haqiqatdan ham profildan chiqmoqchimisiz?")) {
+        localStorage.removeItem('activeUser');
+        location.reload();
+      }
+    }
+
+    // Admin Panel
     function openAdminModal() {
       const users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
       document.getElementById('totalUsersCount').innerText = users.length;
@@ -1356,7 +1383,7 @@
       this.innerHTML = newTheme === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
     });
 
-    // Translation Updater
+    // Translation
     document.getElementById('langSelect').addEventListener('change', function(e) {
       currentLang = e.target.value;
       updateLanguageUI();
