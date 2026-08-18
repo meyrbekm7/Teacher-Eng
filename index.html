@@ -138,6 +138,12 @@
 
     .btn-secondary:hover { background: var(--border-color); }
 
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+    .btn-danger:hover { background: #dc2626; }
+
     /* Header */
     header {
       background: var(--card-bg);
@@ -501,6 +507,7 @@
       .controls {
         width: 100%;
         justify-content: space-between;
+        flex-wrap: wrap;
       }
     }
   </style>
@@ -576,6 +583,7 @@
     </div>
     <div class="controls">
       <button class="btn btn-secondary" style="padding: 8px 12px; font-size: 14px;" onclick="openAdminModal()">Admin Panel</button>
+      <button class="btn btn-danger" style="padding: 8px 12px; font-size: 14px;" onclick="logoutUser()"><i class="fa-solid fa-right-from-bracket"></i> Chiqish</button>
       <select class="lang-select" id="langSelect">
         <option value="uz">O'zbekcha</option>
         <option value="ru">Русский</option>
@@ -745,6 +753,14 @@
         document.getElementById('authModal').classList.remove('hidden');
       }
     });
+
+    // Akkauntdan chiqish funksiyasi
+    function logoutUser() {
+      if (confirm("Haqiqatan ham akkauntdan chiqmoqchimisiz?")) {
+        localStorage.removeItem('activeUser');
+        window.location.reload();
+      }
+    }
 
     function initAudioContext() {
       if (!audioCtx) {
